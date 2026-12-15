@@ -1,2 +1,18 @@
-from heat_calc.formulas import c_to_k
-print(c_to_k(25))
+from heat_calc.formulas import heat_capacity_rate,ntu
+from heat_calc.formulas import heat_capacity_rate, ntu, effectiveness_counterflow
+from heat_calc.formulas import heat_capacity_rate, ntu, effectiveness_counterflow, heat_transfer 
+c_hot=heat_capacity_rate(0.5,4180)
+c_cold=heat_capacity_rate(0.3,4180)
+c_min=min(c_hot,c_cold)
+print("C_hot:", c_hot)
+print("C_cold:", c_cold)
+print("C_min:",c_min)
+print("NTU:", ntu(2000, c_min))
+c_max = max(c_hot, c_cold)
+cr = c_min / c_max
+print("Cr:", cr)
+
+eps = effectiveness_counterflow(c_min, 2000, cr)
+print("eps:", round(eps, 3))
+Heattransfer=heat_transfer(eps, c_min,60,20)
+print("Heattransfer:",Heattransfer)

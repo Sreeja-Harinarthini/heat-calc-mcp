@@ -1,3 +1,41 @@
-def c_to_k(c:float)->float:
-    "convert a temperature from Celsiyc to Kelvin"
-    return c+273.15
+import math
+
+
+def c_to_k(c: float) -> float:
+    """Convert a temperature from Celsius to Kelvin."""
+    return c + 273.15
+
+
+def heat_capacity_rate(mass_flow, specific_heat):
+    """How much heat a flowing fluid can carry per degree (W/K)."""
+    if mass_flow <= 0:
+        raise ValueError("mass_flow must be positive")
+    if specific_heat <= 0:
+        raise ValueError("specific_heat must be positive")
+    return mass_flow * specific_heat
+
+
+def ntu(ua, c_min):
+    """Number of transfer units: exchanger size relative to the weaker fluid."""
+    if ua <= 0:
+        raise ValueError("ua must be positive")
+    if c_min <= 0:
+        raise ValueError("c_min must be positive")
+    return ua / c_min
+
+
+def effectiveness_counterflow(c_min, ua, cr):
+    """Fraction of the maximum possible heat transferred (0 to 1)."""
+    if not 0 <= cr <= 1:
+        raise ValueError("cr must be between 0 and 1")
+    n = ntu(ua, c_min)
+    if cr == 1:
+        return n / (1 + n)
+    x = math.exp(-n * (1 - cr))
+    eps = (1 - x) / (1 - cr * x)
+    return eps
+def heat_transfer(eps,c_min,t_hot_in,t_cold_in):
+    if t_hot_in<t_cold_in:
+        raise ValueError("thot must be greater than tcold")
+    Q=eps*c_min*(t_hot_in-t_cold_in)
+    return Q
