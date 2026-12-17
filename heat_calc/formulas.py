@@ -34,6 +34,30 @@ def effectiveness_counterflow(c_min, ua, cr):
     x = math.exp(-n * (1 - cr))
     eps = (1 - x) / (1 - cr * x)
     return eps
+def effectiveness_parallel(c_min, ua, cr):
+    """Parallel-flow effectiveness (0 to 1)."""
+    n = ntu(ua, c_min)
+    return (1 - math.exp(-n * (1 + cr))) / (1 + cr)
+
+
+def effectiveness_crossflow(c_min, ua, cr):
+    """Crossflow, both fluids unmixed (e.g. a car radiator). Standard approximation."""
+    n = ntu(ua, c_min)
+    if cr == 0:
+        return 1 - math.exp(-n)
+    return 1 - math.exp((n ** 0.22 / cr) * (math.exp(-cr * n ** 0.78) - 1))
+
+
+def effectiveness(c_min, ua, cr, arrangement="counterflow"):
+    """Pick the right effectiveness formula for the flow arrangement."""
+    if arrangement == "counterflow":
+        return effectiveness_counterflow(c_min, ua, cr)
+    if arrangement == "parallel":
+        return effectiveness_parallel(c_min, ua, cr)
+    if arrangement == "crossflow":
+        return effectiveness_crossflow(c_min, ua, cr)
+    raise ValueError("arrangement must be counterflow, parallel or crossflow")
+
 def heat_transfer(eps,c_min,t_hot_in,t_cold_in):
     if t_hot_in<t_cold_in:
         raise ValueError("thot must be greater than tcold")

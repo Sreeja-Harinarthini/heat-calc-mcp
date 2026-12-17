@@ -1,6 +1,6 @@
 from heat_calc.formulas import heat_capacity_rate,ntu
 from heat_calc.formulas import heat_capacity_rate, ntu, effectiveness_counterflow
-from heat_calc.formulas import heat_capacity_rate, ntu, effectiveness_counterflow, heat_transfer 
+from heat_calc.formulas import heat_capacity_rate, ntu, effectiveness_counterflow, heat_transfer,effectiveness
 c_hot=heat_capacity_rate(0.5,4180)
 c_cold=heat_capacity_rate(0.3,4180)
 c_min=min(c_hot,c_cold)
@@ -19,3 +19,6 @@ print("Heattransfer:",Heattransfer)
 from heat_calc.formulas import min_ua_for_duty
 print(min_ua_for_duty(80000,1, 4000, 2, 1000, 90, 30))
 
+for a in ["counterflow","crossflow","parallel"]:
+    print(a, round(effectiveness(2000,4000,0.5,a),3))
+    
