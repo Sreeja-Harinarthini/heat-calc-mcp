@@ -39,3 +39,33 @@ def heat_transfer(eps,c_min,t_hot_in,t_cold_in):
         raise ValueError("thot must be greater than tcold")
     Q=eps*c_min*(t_hot_in-t_cold_in)
     return Q
+def min_ua_for_duty(target_q, m_hot, cp_hot, m_cold, cp_cold, t_hot_in, t_cold_in):
+    """Find the smallest UA (W/K) that transfers target_q watts, using bisection."""
+    # Part 1: fluid properties (they don't depend on UA)
+    c_hot = heat_capacity_rate(m_hot, cp_hot)
+    c_cold = heat_capacity_rate(m_cold, cp_cold)
+    c_min = min(c_hot, c_cold)
+    c_max = max(c_hot, c_cold)
+    cr = c_min / c_max
+
+    # Impossible-target check: even a huge exchanger can't beat q_max
+    q_max = c_min * (t_hot_in - t_cold_in)
+    if target_q <= 0 or target_q >= q_max:
+        raise ValueError(f"target_q must be between 0 and {q_max:.0f} W")
+
+    # Part 2: bisection search
+    low = 0
+    high = 100000
+    for i in range(100):
+        mid = (low + high) / 2
+        eps = effectiveness_counterflow(c_min, mid, cr)
+        q = heat_transfer(eps, c_min, t_hot_in, t_cold_in)
+
+        if abs(q - target_q) < 1:
+            return mid
+        if q < target_q:
+            low = mid      # too small, so search the upper half
+        else:
+            high = mid     # too big, so search the lower half
+
+    return mid

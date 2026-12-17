@@ -1,45 +1,60 @@
-"""MCP server exposing the heat_calc formulas as tools (stdio transport).
-
-Never print() to stdout here: stdout carries the MCP protocol.
-Use print(..., file=sys.stderr) for debugging; it shows up in the app's log.
-"""
-
 from mcp.server.mcpserver import MCPServer
+from heat_calc.formulas import heat_capacity_rate, ntu, effectiveness_counterflow, heat_transfer, min_ua_for_duty
 
-from heat_calc import formulas
-
-mcp = MCPServer("heat-calc")
-
+mcp=MCPServer("heat-calc")
 
 @mcp.tool()
-def c_to_k(c: float) -> float:
-    """Convert a temperature from Celsius to Kelvin."""
-    return formulas.c_to_k(c)
+def calculate_heat_transfer(
+    hot_mass_flow: float,
+    cold_mass_flow: float,
+    hot_specific_heat: float,
+    cold_specific_heat: float,
+    hot_inlet_temp: float,
+    cold_inlet_temp: float,
+    ua: float,
+)-> dict:
+    """Caluclate heat transferred in a counterflow heat exchanger(eplsilon NTU-method).
+    Units: mass flow in kg/s, specific heat in j/kg-K, temperatures in C, UA in W/K.
+    returns heat transfer, effectiveness, NTU and both outlet temperatures"""
+    c_hot=heat_capacity_rate(hot_mass_flow, hot_specific_heat)
+    c_cold=heat_capacity_rate(cold_mass_flow,cold_specific_heat)
+    c_min=min(c_hot,c_cold)
+    c_max=max(c_hot,c_cold)
 
+    eps=effectiveness_counterflow(c_min, ua, c_min/c_max)
+    q=heat_transfer(eps, c_min,hot_inlet_temp,cold_inlet_temp)
 
+    return{
+        "heat_transfer_W":round(q,1),
+        "effectiveness":round(eps,3),
+        "ntu":round(ntu(ua,c_min),3),
+        "hot_outlet_temp_C":round(hot_inlet_temp-q/c_hot,1),
+        "cold_outlet_temp_C":round(cold_inlet_temp+q/c_cold,1),
+    
+    }
 @mcp.tool()
-def heat_capacity_rate(mass_flow: float, specific_heat: float) -> float:
-    """Heat capacity rate C = m_dot * cp (W/K). mass_flow in kg/s, specific_heat in J/(kg*K)."""
-    return formulas.heat_capacity_rate(mass_flow, specific_heat)
+def find_minimum_ua(
+    target_heat_W: float,
+    hot_mass_flow: float,
+    hot_specific_heat: float,
+    cold_mass_flow: float,
+    cold_specific_heat: float,
+    hot_inlet_temp: float,
+    cold_inlet_temp: float,
+) -> dict:
+    """Inverse design: find the smallest UA (W/K) for a counterflow heat exchanger
+    that transfers target_heat_W. Units: mass flow in kg/s, specific heat in J/kg-K,
+    temperatures in C, heat in W. Errors if the target exceeds the maximum possible heat."""
+    ua = min_ua_for_duty(
+        target_heat_W,
+        hot_mass_flow, hot_specific_heat,
+        cold_mass_flow, cold_specific_heat,
+        hot_inlet_temp, cold_inlet_temp,
+    )
+    return {
+        "required_ua_W_per_K": round(ua, 1),
+        "target_heat_W": target_heat_W,
+    }
 
-
-@mcp.tool()
-def ntu(ua: float, c_min: float) -> float:
-    """Number of transfer units NTU = UA / C_min. ua in W/K, c_min in W/K."""
-    return formulas.ntu(ua, c_min)
-
-
-@mcp.tool()
-def effectiveness_counterflow(c_min: float, ua: float, cr: float) -> float:
-    """Counterflow heat exchanger effectiveness (0 to 1). cr = C_min / C_max, between 0 and 1."""
-    return formulas.effectiveness_counterflow(c_min, ua, cr)
-
-
-@mcp.tool()
-def heat_transfer(eps: float, c_min: float, t_hot_in: float, t_cold_in: float) -> float:
-    """Heat transfer rate Q = eps * C_min * (T_hot_in - T_cold_in), in W."""
-    return formulas.heat_transfer(eps, c_min, t_hot_in, t_cold_in)
-
-
-if __name__ == "__main__":
+if __name__=="__main__":
     mcp.run()

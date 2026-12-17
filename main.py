@@ -16,3 +16,6 @@ eps = effectiveness_counterflow(c_min, 2000, cr)
 print("eps:", round(eps, 3))
 Heattransfer=heat_transfer(eps, c_min,60,20)
 print("Heattransfer:",Heattransfer)
+from heat_calc.formulas import min_ua_for_duty
+print(min_ua_for_duty(80000,1, 4000, 2, 1000, 90, 30))
+
