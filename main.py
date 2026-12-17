@@ -21,4 +21,6 @@ print(min_ua_for_duty(80000,1, 4000, 2, 1000, 90, 30))
 
 for a in ["counterflow","crossflow","parallel"]:
     print(a, round(effectiveness(2000,4000,0.5,a),3))
-    
+print(min_ua_for_duty(80000, 1, 4000, 2, 1000, 90, 30, "counterflow"))
+print(min_ua_for_duty(80000, 1, 4000, 2, 1000, 90, 30, "crossflow"))
+print(min_ua_for_duty(80000, 1, 4000, 2, 1000, 90, 30, "parallel"))

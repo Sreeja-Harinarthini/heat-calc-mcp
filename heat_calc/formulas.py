@@ -63,7 +63,7 @@ def heat_transfer(eps,c_min,t_hot_in,t_cold_in):
         raise ValueError("thot must be greater than tcold")
     Q=eps*c_min*(t_hot_in-t_cold_in)
     return Q
-def min_ua_for_duty(target_q, m_hot, cp_hot, m_cold, cp_cold, t_hot_in, t_cold_in):
+def min_ua_for_duty(target_q, m_hot, cp_hot, m_cold, cp_cold, t_hot_in, t_cold_in, arrangement="counterflow"):
     """Find the smallest UA (W/K) that transfers target_q watts, using bisection."""
     # Part 1: fluid properties (they don't depend on UA)
     c_hot = heat_capacity_rate(m_hot, cp_hot)
@@ -80,9 +80,12 @@ def min_ua_for_duty(target_q, m_hot, cp_hot, m_cold, cp_cold, t_hot_in, t_cold_i
     # Part 2: bisection search
     low = 0
     high = 100000
+    q_high=heat_transfer(effectiveness(c_min, high, cr, arrangement), c_min, t_hot_in, t_cold_in)
+    if q_high - target_q<1:
+        raise ValueError(f"{arrangement} can deliver at most about {q_high:.0f} W")
     for i in range(100):
         mid = (low + high) / 2
-        eps = effectiveness_counterflow(c_min, mid, cr)
+        eps = effectiveness(c_min, mid, cr, arrangement)
         q = heat_transfer(eps, c_min, t_hot_in, t_cold_in)
 
         if abs(q - target_q) < 1:
